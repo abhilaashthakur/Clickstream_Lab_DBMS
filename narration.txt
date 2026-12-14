@@ -1,0 +1,108 @@
+Narration script for Clickstream Lab.
+Each block below becomes one audio file in the audio folder (for example audio/slide-01.wav).
+To re-record: edit the text, then run make_audio.bat again. Lines starting with # are ignored.
+
+=== slide-01
+Welcome to Integration, Streams, and Machine Learning Workloads.
+Think of an online shop. Every view, click and purchase becomes an event. That data never stops arriving, it often arrives out of order, it comes from more than one app, and a model needs it fresh.
+In this lesson you will explain the data model, build a working example in a browser, and defend your trade-offs.
+Our running case is simple: create a clickstream event table, insert timestamped events, count them per minute, and find the previous event for each user.
+
+=== slide-02
+Slide two: the design problem.
+One workload, six tensions.
+Batch versus stream: a finite input you can scan again, or an endless input you must update step by step.
+Event time versus processing time: when the click happened, and when we received it.
+Windows and watermarks: when is a minute really finished?
+Schema integration: the web site and the mobile app send the same facts in different shapes.
+Feature freshness: fresh features for the model, without leaking the future into training.
+And finally, should the model score inside the database, or in a separate service?
+Before we run anything, predict: which query matters most to the user?
+
+=== slide-03
+Slide three: model and representation.
+Two sources feed one append-only event log. The web tracker sends a numeric user id, a timestamp and a clean event type. The mobile app sends a text user id, a time in milliseconds, short action codes, and its own copy of the user's tier.
+A mapping table and a view turn both into one events view.
+Notice the difference between a stable identity, the user id, and a value that can change, the tier. Copying the tier into every message keeps history, but the copies drift. Looking it up keeps one truth, but rewrites history.
+Predict: thirteen messages arrive. How many events do we keep?
+
+=== slide-04
+Slide four: identity and structure.
+Follow the path from a client operation, to the logical model of tables and views, to the physical columnar layout and its index, and finally to the result.
+Some rules belong in the database itself. A check constraint refuses an unknown event type, and a primary key refuses a duplicate delivery, so a resent message is counted only once.
+Other rules live in views, like the action mapping and the watermark. Some live in application code, like the schedule that refreshes features.
+Ask yourself: what happens to a duplicate message from the mobile app, which has no key?
+
+=== slide-05
+Slide five: operations and persistence.
+The workload decides the design. Batch recompute scans the whole log again every time. After twelve events that is seventy-eight row scans. Incremental state updates one row per event, so only twelve updates, but that state must be kept correct and rebuilt when the rules change.
+Late events force a choice. Drop them and keep memory bounded, or accept them and update a window that was already closed.
+Raw sources can also add new columns, and the view protects everyone downstream.
+Predict: how many events land in the ten o'clock window under each policy?
+
+=== slide-06
+Slide six: choosing the trade-off.
+The watermark is the newest event time seen, minus the allowed lateness. An event older than the watermark is late. An event older than the newest one, but still inside the bound, is only out of order.
+A small lateness gives final results sooner but drops more events. A large lateness drops nothing, but windows stay open longer.
+You can run all of this in the lab page, or paste the lab script into db fiddle, choosing Duck D B, with no installation.
+Predict: with thirty seconds of lateness, which event is late?
+
+=== slide-07
+Slide seven: build it in the browser.
+Start from an empty database. Create the events table, insert three events, count them per minute, and use the LAG window function to find each user's previous action.
+Then extend it to machine learning. Save feature snapshots over time, and build a training set with an as-of join, so every label only sees the features that existed at that moment.
+Compare it with a naive join on the latest features. The naive version quietly leaks the future, and that is how training and serving drift apart.
+
+=== slide-08
+Slide eight: run the finished database and defend it.
+Inside the database, the model's weights are rows in a table, and scoring is one query over live features. It is fresh and consistent, but limited to what S Q L can express.
+Alongside the database, a separate service reads stored feature snapshots and a cached model. It can use any machine learning library and scale on its own, but its features can be stale and its model version can lag.
+For your deliverable, hand in the schema, the query, the result, and a short justification.
+Name one failure mode, propose one design change, and answer the closing question: which property of this workload determines the model choice?
+
+=== step-01
+Step one: course overview.
+The goal is to explain the model, build a working example in a browser, and defend the trade-offs.
+Our running case: create a clickstream event table, insert timestamped events, count them per minute, and find the previous event for each user. Then we discuss late arrivals, watermarks, integration and feature freshness.
+To start, think of an everyday system, like an online shop or a streaming app. What makes its click data awkward to store and query?
+
+=== step-02
+Step two: the design problem.
+Here are the terms we will use: batch versus stream, event time versus processing time, windows and watermarks, schema integration, feature stores and freshness, and machine learning inside or alongside the database.
+Make a prediction. Which query matters most to the user: per minute traffic, the user's previous step, or the conversion score?
+Write your guess down, then press the button to deliver the first four messages and watch the arrival log.
+
+=== step-03
+Step three: model and representation.
+Two sources with different schemas are joined into one append-only event log, the events view.
+The user id is a stable identity. The tier is a value that can change. The mobile app copies the tier into every message, while the web source looks it up in the user profiles table.
+Deliver messages up to number seven, then upgrade user eight to Pro, and compare the two rows in the identity table. Where did the update anomaly appear?
+
+=== step-04
+Step four: identity and structure.
+Follow the path from a client insert, to tables and views, to DuckDB's columnar storage and primary key index, to the final result tables.
+Now decide which rules belong in constraints, which in views, and which in application code.
+Try to break the rules: insert an invalid event type, then resend a duplicate web event. Finally, run EXPLAIN in the console to see the physical plan.
+
+=== step-05
+Step five: operations and persistence.
+Compare the costs of writing, reading, keeping data correct, and changing the schema.
+Play the whole stream, then look at the batch versus incremental panel. Batch scans everything again, while the stream path updates one row per event.
+Now switch the late policy to update, and watch the incremental state stop matching the batch result until you rebuild it. Finally, try the schema change from the mobile app.
+
+=== step-06
+Step six: choosing the trade-off.
+You can work right here, or open db fiddle, choose Duck D B, and paste part A of the lab script. No installation is needed.
+Now change the allowed lateness. At ten seconds, both delayed events become late. At ninety seconds, nothing is late, but windows stay open longer.
+Then open the session windows tab and see how each user's visits are split by idle time.
+
+=== step-07
+Step seven: build it in the browser.
+Reset the database and replay everything, from an empty database to the final result: per minute windows, the LAG sequence, and the features.
+Then materialize features and compare the two training sets. The point in time join uses only what was known at each label. The naive join leaks a purchase that had not happened yet.
+
+=== step-08
+Step eight: run the finished database.
+Deploy model version two, and compare the scores. The in database score changes immediately. The external service keeps the old model until it restarts.
+Then build your deliverable: the schema, the query, the result, and your trade-off justification.
+Finish with the discussion question: which property of this workload determines the model choice?
