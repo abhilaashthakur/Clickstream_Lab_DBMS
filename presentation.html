@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Integration, Streams, and ML Workloads: slides</title>
+<style>
+  :root{color-scheme:dark;--bg:#0b101b;--panel:#121a2b;--deep:#0b101b;--bar:#0f1626;--border:#24304a;--text:#eef2f8;--soft:#cbd5e1;--muted:#94a3b8;--strong:#ffffff;
+    --accent:#4cc3ff;--btn:#1f2a40;--btn-border:#33415f;--btn-hover:#2b3956;--primary:#0b78b5;--code-bg:#050913;--code-ink:#6ee7b7;
+    --apv-border:#5b4ca0;--apv-bg:rgba(167,139,250,.07);--apv-ink:#c4b5fd;--answer:#bbf7d0;--note:#fbbf24;--shadow:none}
+  :root[data-theme=light]{color-scheme:light;--bg:#eef2f8;--panel:#ffffff;--deep:#f4f7fc;--bar:#f7f9fc;--border:#d3dbe7;--text:#13203a;--soft:#334155;--muted:#5b6b82;--strong:#0b1324;
+    --accent:#0369a1;--btn:#eef2f8;--btn-border:#c3cddd;--btn-hover:#e0e7f2;--primary:#0369a1;--code-bg:#f4f7fc;--code-ink:#065f46;
+    --apv-border:#a78bfa;--apv-bg:rgba(124,58,237,.05);--apv-ink:#5b21b6;--answer:#065f46;--note:#b45309;--shadow:0 10px 30px rgba(15,23,42,.08)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;transition:background-color .2s,color .2s}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  a{color:var(--accent)}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--border)}
+  .top .t{font-weight:700}
+  .top .t span{color:var(--muted);font-weight:500}
+  .ctl{display:flex;gap:8px;flex-wrap:wrap}
+  button,a.btn{background:var(--btn);color:var(--text);border:1px solid var(--btn-border);padding:6px 12px;border-radius:7px;font-weight:600;font-size:.85rem;cursor:pointer;text-decoration:none}
+  button:hover,a.btn:hover{background:var(--btn-hover)}
+  .accent{background:var(--primary)!important;border-color:var(--accent)!important;color:#fff!important}
+  main{flex:1;display:grid;grid-template-columns:auto minmax(0,1040px) auto;grid-template-rows:1fr auto;justify-content:center;align-items:center;column-gap:18px;padding:20px 24px 10px;overflow:auto}
+  .stage{grid-column:2;grid-row:1;width:100%}
+  .nav{grid-row:1;display:flex;flex-direction:column;align-items:center;gap:4px;width:84px;padding:14px 6px;border-radius:14px;font-size:.85rem}
+  .nav .arrow{font-size:1.7rem;line-height:1}
+  .nav.prev{grid-column:1}
+  .nav.next{grid-column:3;background:var(--primary);border-color:var(--accent);color:#fff}
+  .nav.next:hover{background:var(--primary);filter:brightness(1.1)}
+  .nav:disabled{opacity:.35;cursor:default}
+  .dots{grid-column:2;grid-row:2;display:flex;justify-content:center;gap:8px;padding-top:12px}
+  .dots button{width:30px;height:30px;padding:0;border-radius:50%;font-size:.78rem}
+  .dots button.on{background:var(--primary);border-color:var(--accent);color:#fff}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;row-gap:12px;padding:14px}
+    .stage{grid-column:1 / span 2;grid-row:1}
+    .nav{grid-row:2;width:auto;flex-direction:row;justify-content:center;gap:8px;padding:10px}
+    .nav.prev{grid-column:1}.nav.next{grid-column:2}
+    .nav .arrow{font-size:1.2rem}
+    .dots{grid-column:1 / span 2;grid-row:3;flex-wrap:wrap;padding-top:0}
+  }
+  .slide{display:none;width:100%;max-width:1040px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:36px 42px;box-shadow:var(--shadow)}
+  .slide.on{display:block}
+  .kicker{color:var(--accent);font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+  h1{font-size:2.1rem;line-height:1.15;margin-bottom:14px}
+  h2{font-size:1.6rem;margin-bottom:14px}
+  ul{margin-left:20px;display:flex;flex-direction:column;gap:9px;font-size:1.02rem;color:var(--soft)}
+  li b{color:var(--strong)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:800px){.cols{grid-template-columns:1fr}}
+  .box{background:var(--deep);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:.92rem;color:var(--soft)}
+  .box h3{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+  pre{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:.82rem;overflow:auto;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:6px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border)}
+  th{color:var(--muted)}
+  .apv{margin-top:16px;border:1px dashed var(--apv-border);background:var(--apv-bg);border-radius:10px;padding:10px 14px;cursor:pointer}
+  .apv b{color:var(--apv-ink)}
+  .apv .ans{display:none;margin-top:6px;color:var(--answer)}
+  .apv.open .ans{display:block}
+  .flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 14px}
+  .flow div{background:var(--deep);border:1px solid var(--btn-border);border-radius:8px;padding:8px 12px;font-size:.88rem}
+  .flow i{color:var(--accent);font-style:normal}
+  .notes{display:none;background:var(--bar);border-top:1px solid var(--border);padding:10px 20px;font-size:.88rem;color:var(--soft);max-height:30vh;overflow:auto}
+  .notes.on{display:block}
+  .notes b{color:var(--note)}
+  .bar{background:var(--bar);border-top:1px solid var(--border);padding:8px 20px;font-size:.8rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+</style>
+<script>
+  (function(){ var t=null; try{t=localStorage.getItem('clab-theme')}catch(e){}
+    if(!t) t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+    document.documentElement.dataset.theme=t; })();
+</script>
+</head>
+<body>
+<div class="top">
+  <div class="t">Integration, Streams, and ML Workloads <span>· slide <span id="num">1</span> / 8</span></div>
+  <div class="ctl">
+    <button class="accent" onclick="speak()">🔊 Read (V)</button>
+    <button onclick="stopVoice()">⏹ (S)</button>
+    <button onclick="toggleNotes()">Notes (N)</button>
+    <button id="btnTheme" onclick="toggleTheme()" aria-label="Switch day or night mode">☀️ Day mode (D)</button>
+    <a class="btn" id="labLink" href="index.html#step=1">Open lab step →</a>
+  </div>
+</div>
+
+<main>
+<button class="nav prev" id="btnPrev" onclick="go(cur-1)" aria-label="Previous slide"><span class="arrow">←</span><span>Prev</span></button>
+<div class="stage">
+<!-- 1 -->
+<section class="slide" data-notes="Open with an everyday system example (an online shop) and ask what makes its click data awkward: it never ends, it arrives out of order, it comes from several apps with different formats, and a model needs it fresh. State the learning outcome: select and justify a model. Playground: the lab page or dbfiddle.dev (DuckDB), with no local setup.">
+  <div class="kicker">01 / 08 · Course overview</div>
+  <h1>Integration, Streams, and ML Workloads</h1>
+  <ul>
+    <li><b>Outcome:</b> explain the model, build a working example in a browser, and defend the trade-offs.</li>
+    <li><b>Running case:</b> create a clickstream event table, insert timestamped events, aggregate per minute and compute the previous event per user.</li>
+    <li><b>Then discuss:</b> late arrivals, watermarks, integration, and feature freshness.</li>
+    <li><b>Tools:</b> <code>index.html</code> (DuckDB-Wasm lab) and <code>lab.sql</code> for <a href="https://dbfiddle.dev/" >dbfiddle.dev</a>.</li>
+  </ul>
+  <div class="apv"><b>Ask · predict · verify:</b> What makes a shop's click data awkward compared with an orders table?
+    <div class="ans">It is unbounded (it never "finishes"), it arrives out of order and late (offline phones), it comes from several sources with different schemas, and ML features built from it go stale within seconds.</div></div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-notes="Introduce the entities (users, events from two sources, user profiles) and the workload. Define each term on the slide, then ask students to predict which query matters most to the user before running anything. Discussion prompt: which property of this workload determines the model choice?">
+  <div class="kicker">02 / 08 · The design problem</div>
+  <h2>Six tensions in one workload</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Batch vs stream:</b> finite input you can re-scan vs unbounded input you must update incrementally.</li>
+      <li><b>Event time vs processing time:</b> when the click happened (<code>event_ts</code>) vs when we received it (<code>ingest_ts</code>).</li>
+      <li><b>Windowing and watermarks:</b> tumbling, hopping and session windows; when is a minute "done"?</li>
+    </ul>
+    <ul>
+      <li><b>Schema/data integration:</b> web and mobile send the same facts in different shapes.</li>
+      <li><b>Feature stores and freshness:</b> serve fresh features without leaking the future into training.</li>
+      <li><b>ML inference inside or alongside the DB:</b> score in SQL, or call an external service?</li>
+    </ul>
+  </div>
+  <div class="apv"><b>Ask · predict · verify:</b> Which query matters most to the user: per-minute traffic, "previous step", or the conversion score? Which of the six tensions does it hit?
+    <div class="ans">For the shop owner, the live conversion score (it drives offers), which hits freshness and inference placement. For the ops dashboard, per-minute traffic, which hits windows and watermarks. The workload's main query decides the model.</div></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-notes="Distinguish stable identity (user_id) from mutable values (tier). Compare embedding (the app copies tier into each message) with references (the web source joins user_profiles). Ask where duplication could cause an update anomaly. In the lab: deliver up to message 7, then press 'User 8 upgrades to Pro' and compare the two rows.">
+  <div class="kicker">03 / 08 · Model and representation</div>
+  <h2>One append-only event log over two sources</h2>
+  <table>
+    <tr><th></th><th>web_events (source A)</th><th>app_events (source B)</th><th>events (unified view)</th></tr>
+    <tr><td>user</td><td><code>user_id INT</code></td><td><code>uid 'u-8'</code></td><td><code>user_id INT</code></td></tr>
+    <tr><td>time</td><td><code>event_ts TIMESTAMP</code></td><td><code>ts_ms</code> epoch ms</td><td><code>event_ts</code> + <code>ingest_ts</code></td></tr>
+    <tr><td>action</td><td><code>'click'</code> (CHECK)</td><td><code>'tap'</code> → action_map</td><td><code>event_type</code></td></tr>
+    <tr><td>tier</td><td>reference → user_profiles</td><td>embedded copy</td><td>joined on demand</td></tr>
+  </table>
+  <ul style="margin-top:12px">
+    <li><b>Append-only:</b> facts are never updated; corrections arrive as new events.</li>
+    <li><b>Embedded vs reference:</b> an embedded tier keeps history but drifts; a reference stays consistent but rewrites history.</li>
+  </ul>
+  <div class="apv"><b>Ask · predict · verify:</b> 13 messages arrive. How many rows does <code>events</code> have, and what happens to user 8's tier in each representation after the upgrade?
+    <div class="ans">12 rows: 'swipe' has no mapping, so it is rejected. After the upgrade, the reference shows Pro for all 3 past app events; the embedded copy still shows Free. That is the update anomaly.</div></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-notes="Explain how the database preserves state across requests (tables, the minute_state table, feature snapshots). Identify which rules belong in constraints (CHECK, PRIMARY KEY), which in views (mapping, watermark logic), and which in application code (the materialization schedule, the external service). In the lab: try the invalid insert, the duplicate redelivery, and EXPLAIN.">
+  <div class="kicker">04 / 08 · Identity and structure</div>
+  <h2>Architecture path</h2>
+  <div class="flow"><div>Client operation<br><small>INSERT a message</small></div><i>→</i><div>Logical model<br><small>tables + views</small></div><i>→</i><div>Physical layout + index<br><small>columnar, PK index</small></div><i>→</i><div>Result<br><small>windows, features, scores</small></div></div>
+  <div class="cols">
+    <div class="box"><h3>Rules in constraints</h3>CHECK on event_type; PRIMARY KEY on event_id, so a redelivered message is refused (effectively-once results under at-least-once delivery).</div>
+    <div class="box"><h3>Rules in views / application code</h3>The action mapping and watermark live in views (one definition, every reader). The materialization schedule and the external model service live in app code.</div>
+  </div>
+  <div class="apv"><b>Ask · predict · verify:</b> What does the DB answer to <code>event_type = 'hover'</code>, and to a duplicate web event? What would happen to a duplicate <i>app</i> message?
+    <div class="ans">A CHECK constraint error and a PRIMARY KEY error. The raw app table has no key, so a duplicate app message would be counted twice. That is the cost of a permissive landing zone.</div></div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-notes="Compare flexibility, integrity, query complexity, indexing and migration cost. Then have students pick a model for one workload and defend it, for example a dashboard refreshed every second: batch recompute or incremental state? In the lab: play the whole stream, switch the late policy, and watch the incremental state stop matching batch until it is rebuilt.">
+  <div class="kicker">05 / 08 · Operations and persistence</div>
+  <h2>The decision follows the workload</h2>
+  <table>
+    <tr><th>Cost</th><th>Batch recompute</th><th>Incremental (stream) state</th></tr>
+    <tr><td>Write</td><td>append only</td><td>append + 1 upsert per event</td></tr>
+    <tr><td>Read</td><td>re-scan the log (78 row-scans for 12 events)</td><td>read state (12 upserts)</td></tr>
+    <tr><td>Integrity</td><td>always consistent with the log</td><td>must be rebuilt after logic changes</td></tr>
+    <tr><td>Late data</td><td>just recompute</td><td>drop (bounded state) or update a closed window</td></tr>
+    <tr><td>Schema change</td><td colspan="2">raw sources can add columns (<code>ALTER TABLE app_events ADD COLUMN screen</code>); the view shields consumers</td></tr>
+  </table>
+  <div class="apv"><b>Ask · predict · verify:</b> Under <i>Drop</i>, how many events are in window 10:00? Under <i>Accept and update</i>?
+    <div class="ans">Drop: 3, and the late click goes to the side output. Update: 4, and the closed window is re-emitted as UPDATED (late). The incremental state shows a mismatch until you rebuild it from the log.</div></div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-notes="Demonstrate the exact browser steps: open dbfiddle.dev, select DuckDB, paste lab.sql Part A, run, and confirm the objects exist; then run Part B. Contrast finite SQL input with a continuous stream and event-time windows. In the lab: set lateness to 10 s and 90 s and compare which events are LATE.">
+  <div class="kicker">06 / 08 · Choosing the trade-off</div>
+  <h2>Watermark = max event time − allowed lateness</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Environment:</b> dbfiddle.dev → DuckDB, or the lab page (DuckDB-Wasm). No local setup.</li>
+      <li><b>Steps:</b> create the events table, insert a few events, group by minute, use LAG over user/time.</li>
+      <li><b>Small lateness (10 s):</b> results are final sooner, but more events are dropped.</li>
+      <li><b>Large lateness (90 s):</b> nothing is dropped, but windows stay open longer (more latency, more state).</li>
+    </ul>
+    <pre>-- watermark at the moment each event arrived
+max(event_ts) OVER (ORDER BY ingest_ts
+  ROWS BETWEEN UNBOUNDED PRECEDING
+       AND 1 PRECEDING)
+  - to_seconds(allowed_lateness_s)
+
+-- LATE        : event_ts &lt; watermark
+-- OUT_OF_ORDER: older than newest, but not late</pre>
+  </div>
+  <div class="apv"><b>Ask · predict · verify:</b> With 30 s lateness, which event is LATE, and which is only out of order? What changes at 10 s and at 90 s?
+    <div class="ans">30 s: app-a3 is LATE (10:00:50 &lt; watermark 10:01:00); app-a4 is OUT_OF_ORDER. 10 s: both are LATE. 90 s: neither is late; both are just out of order.</div></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-notes="Run the end-to-end query and read the output. Inspect the plan (EXPLAIN) or the data shape, make one change, then verify the final state. The mini-database is now complete. Then extend it to features: materialize snapshots and compare the point-in-time training set (ASOF JOIN) with the naive one.">
+  <div class="kicker">07 / 08 · Build it in the browser</div>
+  <h2>From an empty database to the result</h2>
+  <pre>CREATE TABLE events(event_id INT, user_id INT, event_ts TIMESTAMP, event_type VARCHAR);
+INSERT INTO events VALUES (1,7,'2026-11-08 10:00:10','view'),(2,7,'2026-11-08 10:00:40','click'),
+                          (3,8,'2026-11-08 10:01:05','view');
+SELECT date_trunc('minute', event_ts) AS minute, count(*) FROM events GROUP BY 1 ORDER BY 1;
+SELECT user_id, event_ts, event_type,
+       LAG(event_type) OVER (PARTITION BY user_id ORDER BY event_ts) AS prev_event FROM events;
+
+-- then: point-in-time features for training
+SELECT l.*, f.clicks, f.purchases FROM labels l
+ASOF LEFT JOIN feature_snapshots f ON l.user_id = f.user_id AND l.label_ts &gt;= f.computed_at;</pre>
+  <div class="apv"><b>Ask · predict · verify:</b> User 7's label is at 10:01:35. What is its <code>purchases</code> feature in the naive join vs the ASOF join?
+    <div class="ans">Naive: 1. The latest snapshot already contains the 10:02:05 purchase, so the future leaks into training. ASOF: 0, from the 10:01:06 snapshot. This is how training–serving skew happens.</div></div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-notes="Ask students to predict a result, name one failure mode, and propose a design change. Collect deliverables: schema/structure, query, result, short justification (the lab builds a Markdown deliverable). Close with the connection to the next topic: distributed stream processors and when a single-node engine stops being enough. Sources: CMU 15-721 Advanced Database Systems; CMU readings on streams and query processing; dbfiddle.dev; DuckDB documentation.">
+  <div class="kicker">08 / 08 · Run the finished database</div>
+  <h2>Deliver and defend</h2>
+  <div class="cols">
+    <div class="box"><h3>Inference inside the DB</h3>Weights are rows in <code>model_registry</code>; scoring is one SQL query over <b>live</b> features. Fresh, consistent, no data movement. Limited to models SQL can express.</div>
+    <div class="box"><h3>Inference alongside the DB</h3>The service reads the <b>online store</b> snapshot and its <b>cached model</b>, adding JSON and a network hop. Any ML library and independent scaling, but stale features and version skew.</div>
+  </div>
+  <ul style="margin-top:12px">
+    <li><b>Deliver:</b> schema/structure, query, result, and a short trade-off justification.</li>
+    <li><b>Failure modes:</b> late data dropped · stale features · label leakage · model version skew · duplicate app messages.</li>
+    <li><b>Discussion prompt:</b> which property of this workload determines the model choice?</li>
+  </ul>
+  <div class="apv"><b>Ask · predict · verify:</b> Right after "Deploy model v2", which score changes first: in-DB or external?
+    <div class="ans">In-DB changes immediately (it reads the active model at query time). The external service keeps v1 until it restarts, so the two paths disagree for a while.</div></div>
+</section>
+</div>
+<button class="nav next" id="btnNext" onclick="go(cur+1)" aria-label="Next slide"><span class="arrow">→</span><span>Next</span></button>
+<div class="dots" id="dots"></div>
+</main>
+
+<div class="notes" id="notes"></div>
+<div class="bar"><span id="cap">Keys: ← → navigate · V read aloud · S stop · N speaker notes · D day/night · click a dashed box to reveal the answer</span></div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let cur = 0, notesOn = false;
+  function go(i){
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle('on', k === cur));
+    document.getElementById('num').textContent = cur + 1;
+    document.getElementById('btnPrev').disabled = cur === 0;
+    document.getElementById('btnNext').disabled = cur === slides.length - 1;
+    document.querySelectorAll('#dots button').forEach((d, k) => { d.classList.toggle('on', k === cur); d.setAttribute('aria-current', k === cur ? 'step' : 'false'); });
+    document.getElementById('labLink').href = `index.html#step=${cur + 1}`;
+    document.getElementById('notes').innerHTML = `<b>Speaker notes:</b> ${slides[cur].dataset.notes}`;
+    stopVoice();
+  }
+  function showTheme(){ const l = document.documentElement.dataset.theme === 'light'; document.getElementById('btnTheme').textContent = l ? '🌙 Night mode (D)' : '☀️ Day mode (D)'; }
+  function toggleTheme(){ const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; try { localStorage.setItem('clab-theme', t); } catch (e) {} showTheme(); }
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => { let v = null; try { v = localStorage.getItem('clab-theme'); } catch (_) {}
+    if (!v) { document.documentElement.dataset.theme = e.matches ? 'light' : 'dark'; showTheme(); } });
+  function toggleNotes(){ notesOn = !notesOn; document.getElementById('notes').classList.toggle('on', notesOn); }
+  function stopVoice(){ if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function speak(){
+    if (!('speechSynthesis' in window)) { document.getElementById('cap').textContent = 'This browser has no speech synthesis: read the speaker notes (N).'; return; }
+    stopVoice();
+    const s = slides[cur].cloneNode(true);
+    s.querySelectorAll('.apv .ans, pre').forEach(e => e.remove());
+    const u = new SpeechSynthesisUtterance(s.textContent.replace(/\s+/g, ' ').replace(/·/g, ','));
+    u.lang = 'en-US';
+    speechSynthesis.speak(u);
+  }
+  document.querySelectorAll('.apv').forEach(b => b.onclick = () => b.classList.toggle('open'));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') go(cur + 1);
+    if (e.key === 'ArrowLeft') go(cur - 1);
+    const k = e.key.toLowerCase();
+    if (k === 'v') speak(); if (k === 's') stopVoice(); if (k === 'n') toggleNotes(); if (k === 'd') toggleTheme();
+  });
+  document.getElementById('dots').innerHTML = slides.map((_, k) => `<button onclick="go(${k})" aria-label="Slide ${k+1}">${k+1}</button>`).join('');
+  showTheme();
+  go(0);
+</script>
+</body>
+</html>
